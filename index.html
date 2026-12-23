@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#070c17" />
+  <title>Plank Pro — Progressive Overload</title>
+  <style>
+    :root {
+      --bg: #070c17;
+      --surface: #0e1628;
+      --card: #131f36;
+      --card-elev: #192846;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --ok: #22c55e;
+      --ok-soft: rgba(34, 197, 94, 0.15);
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --border: rgba(148, 163, 184, 0.15);
+      --radius: 20px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, "Noto Sans Khmer", sans-serif;
+      background:
+        radial-gradient(900px 420px at 50% -10%, rgba(56, 189, 248, 0.16), transparent 65%),
+        var(--bg);
+      color: var(--text);
+      padding: max(14px, env(safe-area-inset-top)) 14px calc(92px + env(safe-area-inset-bottom));
+      min-height: 100dvh;
+    }
+    .wrap { max-width: 720px; margin: 0 auto; }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .logo {
+      width: 38px; height: 38px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid; place-items: center; font-weight: 900; color: #061021; flex-shrink: 0;
+    }
+    .title { font-size: 1.12rem; font-weight: 800; margin: 0; letter-spacing: -0.02em; }
+    .subtitle { font-size: 0.74rem; color: var(--muted); }
+    .status-pills { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+    .pill {
+      padding: 5px 10px; border-radius: 999px; font-size: 0.73rem; font-weight: 700;
+      background: var(--accent-soft); color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.28); white-space: nowrap;
+    }
+    .pill.ok { background: var(--ok-soft); color: var(--ok); border-color: rgba(34, 197, 94, 0.35); }
+
+    /* Tabs */
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; animation: fadeIn 0.16s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+    .card {
+      background: rgba(19, 31, 54, 0.92);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28);
+    }
+
+    /* KPI Strip */
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 11px 12px;
+      min-width: 0;
+    }
+    .kpi-label { font-size: 0.72rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .kpi-val { font-size: 1.08rem; font-weight: 800; margin-top: 3px; font-variant-numeric: tabular-nums; }
+    .kpi-val.accent { color: var(--accent); }
+    .kpi-val.ok { color: var(--ok); }
+
+    /* Chips */
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .chip {
+      display: inline-flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      min-height: 36px;
+      line-height: 1.2;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+    .chip input { display: none; }
+    .chip.on {
+      background: var(--accent-soft);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: var(--text);
+    }
+    .chip.on::before {
+      content: "✓";
+      display: inline-flex;
+      align-items: center;
+      color: var(--accent);
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    /* Collapsible Config */
+    .collapse-btn {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 11px 14px;
+      border-radius: 14px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .config-body {
+      display: none;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .config-body.open { display: block; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .grid-2 > label { min-width: 0; }
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    input, button {
+      font-family: inherit;
+      border-radius: 13px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+    input {
+      padding: 10px 10px;
+      font-size: 0.92rem;
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      min-height: 42px;
+    }
+
+    /* Timer Ring */
+    .clock-wrap {
+      position: relative;
+      width: 244px;
+      height: 244px;
+      margin: 14px auto 16px;
+      display: grid;
+      place-items: center;
+    }
+    svg { transform: rotate(-90deg); width: 244px; height: 244px; }
+    circle { fill: none; stroke-width: 13; }
+    .track { stroke: rgba(9, 14, 26, 0.9); }
+    .progress {
+      stroke: var(--accent);
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.2s linear;
+    }
+    .time-text { position: absolute; text-align: center; }
+    .phase-tag {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+    .time-big {
+      font-size: 3rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+    }
+    .round-sub { font-size: 0.86rem; color: var(--muted); margin-top: 4px; }
+
+    /* Controls */
+    .controls-main {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr 1fr;
+      gap: 8px;
+    }
+    button {
+      padding: 12px 10px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-height: 46px;
+    }
+    button:active { transform: scale(0.98); }
+    button.start { background: linear-gradient(135deg, #22c55e, #16a34a); color: #042411; border: none; }
+    button.pause { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #1c1917; border: none; }
+    button.tg { background: linear-gradient(135deg, #0ea5e9, #0284c7); color: #fff; border: none; }
+    .controls-sub {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    /* Lists & Table */
+    .section-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; }
+    .muted { color: var(--muted); font-size: 0.82rem; }
+    .log-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 0.88rem;
+    }
+    .log-item:last-child { border-bottom: none; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { padding: 10px 6px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    th { color: var(--muted); font-weight: 600; }
+    .bar-bg { width: 84px; height: 7px; border-radius: 999px; background: var(--surface); overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--ok); border-radius: 999px; }
+
+    .status-msg { margin-top: 10px; font-size: 0.84rem; min-height: 20px; }
+    .ok { color: var(--ok); }
+    .err { color: var(--err); }
+
+    /* Bottom App Bar */
+    .bottom-nav {
+      position: fixed; left: 0; right: 0; bottom: 0;
+      background: rgba(7, 12, 23, 0.92);
+      backdrop-filter: blur(18px);
+      border-top: 1px solid var(--border);
+      padding: 8px 14px calc(10px + env(safe-area-inset-bottom));
+      z-index: 30;
+    }
+    .nav-inner { max-width: 720px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .nav-btn {
+      background: transparent; border: none; color: var(--muted);
+      padding: 8px 6px; min-height: 44px; font-size: 0.8rem; font-weight: 700; border-radius: 12px;
+    }
+    .nav-btn.active { background: var(--accent-soft); color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">P</div>
+        <div>
+          <h1 class="title">Plank Pro</h1>
+          <div class="subtitle">Progressive Overload • Offline</div>
+        </div>
+      </div>
+      <div class="status-pills">
+        <span class="pill" id="overloadBadge">ថ្ងៃទី 1 • +0 វិ</span>
+        <span class="pill" id="wakeLockBadge">Screen: Off</span>
+      </div>
+    </header>
+
+    <!-- TAB 1: TIMER -->
+    <main class="tab-panel active" id="tab-timer">
+      <section class="kpis">
+        <div class="kpi">
+          <div class="kpi-label">គោលដៅ/ជុំ</div>
+          <div class="kpi-val accent" id="kpiTarget">60 វិ</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">សរុប ៧ ថ្ងៃ</div>
+          <div class="kpi-val ok" id="kpiWeek">0 វិ</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Streak</div>
+          <div class="kpi-val" id="kpiStreak">0 ថ្ងៃ</div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-head" style="margin-bottom:10px;">
+          <span class="muted">Quick Controls: Hidden</span>
+          <button class="collapse-btn" id="quickControlsToggleBtn" type="button" style="width:auto;padding:7px 12px;min-height:34px;font-size:0.78rem;">
+            បង្ហាញការកំណត់
+          </button>
+        </div>
+
+        <div id="hiddenControlsWrap" style="display:none;">
+          <div class="chips">
+            <label class="chip on" id="chip-overload"><input type="checkbox" id="overloadEnabled" checked />Overload +5វិ</label>
+            <label class="chip on" id="chip-sound"><input type="checkbox" id="soundEnabled" checked />រោទ៍</label>
+            <label class="chip on" id="chip-voice"><input type="checkbox" id="voiceEnabled" checked />Voice</label>
+            <label class="chip on" id="chip-wakelock"><input type="checkbox" id="wakeLockEnabled" checked />អេក្រង់បើក</label>
+            <label class="chip on" id="chip-vib"><input type="checkbox" id="vibEnabled" checked />ញ័រ</label>
+          </div>
+
+          <button class="collapse-btn" id="configToggleBtn" type="button">
+            <span>⚙️ កំណត់កម្មវិធី (ថ្ងៃចាប់ផ្តើម, Base, សម្រាក, Sets)</span>
+            <span id="configArrow">▾</span>
+          </button>
+
+          <div class="config-body" id="configBody">
+            <div class="grid-2">
+              <label>ថ្ងៃចាប់ផ្តើម<input type="date" id="startDateInput" /></label>
+              <label>Base Plank (វិ)<input type="number" id="baseSecInput" min="10" max="600" value="60" /></label>
+              <label>សម្រាក (វិ)<input type="number" id="restSecInput" min="0" max="300" value="15" /></label>
+              <label>ចំនួនជុំ (Sets)<input type="number" id="setsInput" min="1" max="20" value="3" /></label>
+            </div>
+          </div>
+        </div>
+
+        <div class="clock-wrap">
+          <svg viewBox="0 0 244 244">
+            <circle class="track" cx="122" cy="122" r="106"></circle>
+            <circle class="progress" id="ring" cx="122" cy="122" r="106" stroke-dasharray="666.02" stroke-dashoffset="0"></circle>
+          </svg>
+          <div class="time-text">
+            <div class="phase-tag" id="phaseTag">PLANK</div>
+            <div class="time-big" id="display">01:00</div>
+            <div class="round-sub" id="phaseText">ជុំ 1 / 3</div>
+          </div>
+        </div>
+
+        <div class="controls-main">
+          <button class="start" id="toggleBtn">ចាប់ផ្តើម</button>
+          <button id="skipBtn">រំលង</button>
+          <button id="resetBtn">Reset</button>
+        </div>
+
+        <div class="controls-sub">
+          <button id="testSoundBtn">សាកសំឡេង</button>
+          <button id="clearTodayBtn">លុបថ្ងៃនេះ</button>
+          <button id="goHistoryBtn">ប្រវត្តិ 7 ថ្ងៃ</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <strong>កំណត់ត្រាថ្ងៃនេះ</strong>
+          <span class="muted" id="totalToday">សរុប: 0 វិ</span>
+        </div>
+        <div id="logList" class="muted">មិនទាន់មានកំណត់ត្រា</div>
+      </section>
+    </main>
+
+    <!-- TAB 2: HISTORY -->
+    <main class="tab-panel" id="tab-history">
+      <section class="card">
+        <div class="section-head">
+          <strong>សង្ខេប ៧ ថ្ងៃចុងក្រោយ</strong>
+          <span class="muted" id="weeklySum">សរុប: 0 វិ</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ថ្ងៃ</th>
+                <th>ជុំ</th>
+                <th>សរុប</th>
+                <th>គោលដៅ</th>
+                <th>វឌ្ឍនភាព</th>
+              </tr>
+            </thead>
+            <tbody id="weeklyTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- TAB 3: SYNC -->
+    <main class="tab-panel" id="tab-sync">
+      <section class="card">
+        <div class="section-head"><strong>Backup / Restore JSON</strong></div>
+        <div class="grid-2">
+          <button id="exportJsonBtn">Export JSON</button>
+          <button id="importJsonBtn">Import JSON</button>
+          <input type="file" id="importFile" accept="application/json" style="display:none;" />
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-head"><strong>Telegram Bot Report</strong></div>
+        <div class="grid-2">
+          <label>Bot Token<input type="password" id="tgTokenInput" placeholder="123456:ABC-DEF..." /></label>
+          <label>Chat ID<input type="text" id="tgChatIdInput" placeholder="-1001234567890" /></label>
+        </div>
+        <div class="grid-2" style="margin-top:10px;">
+          <button class="tg" id="sendTgBtn">ផ្ញើទៅ Telegram</button>
+          <button id="copyReportBtn">ចម្លងរបាយការណ៍</button>
+        </div>
+        <div class="status-msg" id="tgStatus"></div>
+      </section>
+    </main>
+  </div>
+
+  <nav class="bottom-nav">
+    <div class="nav-inner">
+      <button class="nav-btn active" data-tab="tab-timer">Timer</button>
+      <button class="nav-btn" data-tab="tab-history">7 ថ្ងៃ</button>
+      <button class="nav-btn" data-tab="tab-sync">Sync</button>
+    </div>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = "plank_overload_app_v1";
+    const RING_LEN = 2 * Math.PI * 106;
+
+    const ring = document.getElementById("ring");
+    const display = document.getElementById("display");
+    const phaseTag = document.getElementById("phaseTag");
+    const phaseText = document.getElementById("phaseText");
+    const toggleBtn = document.getElementById("toggleBtn");
+    const overloadEnabled = document.getElementById("overloadEnabled");
+    const soundEnabled = document.getElementById("soundEnabled");
+    const voiceEnabled = document.getElementById("voiceEnabled");
+    const wakeLockEnabled = document.getElementById("wakeLockEnabled");
+    const vibEnabled = document.getElementById("vibEnabled");
+    const wakeLockBadge = document.getElementById("wakeLockBadge");
+    const startDateInput = document.getElementById("startDateInput");
+    const baseSecInput = document.getElementById("baseSecInput");
+    const restSecInput = document.getElementById("restSecInput");
+    const setsInput = document.getElementById("setsInput");
+    const overloadBadge = document.getElementById("overloadBadge");
+    const kpiTarget = document.getElementById("kpiTarget");
+    const kpiWeek = document.getElementById("kpiWeek");
+    const kpiStreak = document.getElementById("kpiStreak");
+    const logList = document.getElementById("logList");
+    const totalToday = document.getElementById("totalToday");
+    const weeklyTableBody = document.getElementById("weeklyTableBody");
+    const weeklySum = document.getElementById("weeklySum");
+    const tgTokenInput = document.getElementById("tgTokenInput");
+    const tgChatIdInput = document.getElementById("tgChatIdInput");
+    const tgStatus = document.getElementById("tgStatus");
+
+    function localISO(offsetDays = 0) {
+      const now = new Date();
+      now.setDate(now.getDate() + offsetDays);
+      const tzOffset = now.getTimezoneOffset() * 60000;
+      return new Date(now - tzOffset).toISOString().slice(0, 10);
+    }
+
+    function loadState() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        try {
+          const p = JSON.parse(raw);
+          return {
+            config: {
+              overloadEnabled: true, soundEnabled: true, voiceEnabled: true, wakeLockEnabled: true, vibEnabled: true,
+              startDate: localISO(0), baseSec: 60, restSec: 15, sets: 3, ...(p.config || {})
+            },
+            telegram: { token: "", chatId: "", ...(p.telegram || {}) },
+            history: p.history || {}
+          };
+        } catch (_) {}
+      }
+      return {
+        config: { overloadEnabled: true, soundEnabled: true, voiceEnabled: true, wakeLockEnabled: true, vibEnabled: true, startDate: localISO(0), baseSec: 60, restSec: 15, sets: 3 },
+        telegram: { token: "", chatId: "" },
+        history: {}
+      };
+    }
+
+    let state = loadState();
+    let timer = null, running = false, phase = "work", currentSet = 1, totalSec = 60, remaining = 60;
+    let audioCtx = null, wakeLockSentinel = null;
+
+    // Show/Hide quick controls on Timer tab
+    const quickControlsToggleBtn = document.getElementById("quickControlsToggleBtn");
+    const hiddenControlsWrap = document.getElementById("hiddenControlsWrap");
+    quickControlsToggleBtn.onclick = () => {
+      const isHidden = hiddenControlsWrap.style.display === "none";
+      hiddenControlsWrap.style.display = isHidden ? "block" : "none";
+      quickControlsToggleBtn.textContent = isHidden ? "លាក់ការកំណត់" : "បង្ហាញការកំណត់";
+    };
+
+    // Collapsible config
+    const configToggleBtn = document.getElementById("configToggleBtn");
+    const configBody = document.getElementById("configBody");
+    const configArrow = document.getElementById("configArrow");
+    configToggleBtn.onclick = () => {
+      const open = configBody.classList.toggle("open");
+      configArrow.textContent = open ? "▴" : "▾";
+    };
+
+    // Bottom tabs
+    function switchTab(tabId) {
+      document.querySelectorAll(".tab-panel").forEach((el) => el.classList.toggle("active", el.id === tabId));
+      document.querySelectorAll(".nav-btn").forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === tabId));
+    }
+    document.querySelectorAll(".nav-btn").forEach((btn) => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
+    document.getElementById("goHistoryBtn").onclick = () => switchTab("tab-history");
+
+    function syncChips() {
+      document.getElementById("chip-overload").classList.toggle("on", overloadEnabled.checked);
+      document.getElementById("chip-sound").classList.toggle("on", soundEnabled.checked);
+      document.getElementById("chip-voice").classList.toggle("on", voiceEnabled.checked);
+      document.getElementById("chip-wakelock").classList.toggle("on", wakeLockEnabled.checked);
+      document.getElementById("chip-vib").classList.toggle("on", vibEnabled.checked);
+    }
+
+    function vibrate(pattern = [120]) {
+      if (!state.config.vibEnabled) return;
+      try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (_) {}
+    }
+
+    function updateWakeLockBadge(text, active = false) {
+      wakeLockBadge.textContent = text;
+      wakeLockBadge.classList.toggle("ok", active);
+    }
+
+    async function requestWakeLock() {
+      if (!state.config.wakeLockEnabled) return updateWakeLockBadge("Screen: Off", false);
+      if (!("wakeLock" in navigator) || typeof navigator.wakeLock.request !== "function") return updateWakeLockBadge("Screen: N/A", false);
+      try {
+        if (wakeLockSentinel) return;
+        wakeLockSentinel = await navigator.wakeLock.request("screen");
+        updateWakeLockBadge("Screen: On", true);
+        wakeLockSentinel.addEventListener("release", () => {
+          wakeLockSentinel = null;
+          updateWakeLockBadge(running ? "Screen: Released" : "Screen: Off", false);
+        });
+      } catch (_) {
+        wakeLockSentinel = null;
+        updateWakeLockBadge("Screen: Denied", false);
+      }
+    }
+
+    async function releaseWakeLock() {
+      try { if (wakeLockSentinel) { await wakeLockSentinel.release(); wakeLockSentinel = null; } }
+      catch (_) { wakeLockSentinel = null; }
+      finally { updateWakeLockBadge("Screen: Off", false); }
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && running && state.config.wakeLockEnabled) requestWakeLock();
+    });
+
+    function unlockAudio() {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!audioCtx && Ctx) audioCtx = new Ctx();
+        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+        if ("speechSynthesis" in window) window.speechSynthesis.getVoices();
+      } catch (_) {}
+    }
+
+    function beep(freq = 880, duration = 0.25, type = "sine") {
+      if (!state.config.soundEnabled) return;
+      try {
+        unlockAudio();
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type; osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(); osc.stop(audioCtx.currentTime + duration);
+      } catch (_) {}
+    }
+
+    function speak(text, lang = "en-US") {
+      if (!state.config.voiceEnabled) return;
+      try {
+        if (!("speechSynthesis" in window)) return;
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = lang; utter.rate = 1.05;
+        window.speechSynthesis.speak(utter);
+      } catch (_) {}
+    }
+
+    function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+    function dayDiff(startStr, currentStr) {
+      const a = new Date(startStr + "T00:00:00");
+      const b = new Date(currentStr + "T00:00:00");
+      return Math.max(0, Math.floor((b - a) / 86400000));
+    }
+
+    function computeTargetWorkSec(dateStr = localISO(0)) {
+      const base = Math.max(10, Number(state.config.baseSec) || 60);
+      if (!state.config.overloadEnabled) return { sec: base, dayNum: 1, bonus: 0 };
+      const days = dayDiff(state.config.startDate || localISO(0), dateStr);
+      return { sec: base + days * 5, dayNum: days + 1, bonus: days * 5 };
+    }
+
+    function computeStreak() {
+      let streak = 0;
+      for (let i = 0; i < 365; i++) {
+        const d = localISO(-i);
+        const list = state.history[d] || [];
+        if (list.length > 0) streak += 1;
+        else if (i === 0) continue;
+        else break;
+      }
+      return streak;
+    }
+
+    function fmt(s) {
+      return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+    }
+
+    function syncInputsFromState() {
+      overloadEnabled.checked = !!state.config.overloadEnabled;
+      soundEnabled.checked = state.config.soundEnabled !== false;
+      voiceEnabled.checked = state.config.voiceEnabled !== false;
+      wakeLockEnabled.checked = state.config.wakeLockEnabled !== false;
+      vibEnabled.checked = state.config.vibEnabled !== false;
+      startDateInput.value = state.config.startDate || localISO(0);
+      baseSecInput.value = state.config.baseSec;
+      restSecInput.value = state.config.restSec;
+      setsInput.value = state.config.sets;
+      tgTokenInput.value = state.telegram.token || "";
+      tgChatIdInput.value = state.telegram.chatId || "";
+      syncChips();
+    }
+
+    function syncTimer(reset = true) {
+      const { sec, dayNum, bonus } = computeTargetWorkSec(localISO(0));
+      overloadBadge.textContent = `ថ្ងៃទី ${dayNum} • +${bonus} វិ`;
+      kpiTarget.textContent = `${sec} វិ`;
+      kpiStreak.textContent = `${computeStreak()} ថ្ងៃ`;
+      if (reset) { stopTimer(); phase = "work"; currentSet = 1; totalSec = sec; remaining = sec; }
+      renderClock();
+      renderWeeklySummary();
+    }
+
+    function renderClock() {
+      display.textContent = fmt(remaining);
+      const sets = Math.max(1, Number(state.config.sets) || 1);
+      const isWork = phase === "work";
+      phaseTag.textContent = isWork ? "PLANK" : "REST";
+      phaseTag.style.background = isWork ? "var(--accent-soft)" : "rgba(245, 158, 11, 0.16)";
+      phaseTag.style.color = isWork ? "var(--accent)" : "var(--warn)";
+      phaseText.textContent = `ជុំ ${currentSet} / ${sets}`;
+      ring.style.stroke = isWork ? "var(--accent)" : "var(--warn)";
+      ring.style.strokeDashoffset = RING_LEN * (1 - (totalSec > 0 ? remaining / totalSec : 0));
+    }
+
+    function renderLogs() {
+      const list = state.history[localISO(0)] || [];
+      if (!list.length) {
+        logList.innerHTML = '<div class="muted">មិនទាន់មានកំណត់ត្រា</div>';
+        totalToday.textContent = "សរុប: 0 វិ";
+        return;
+      }
+      const sum = list.reduce((a, b) => a + b.seconds, 0);
+      totalToday.textContent = `សរុប: ${sum} វិ (${(sum / 60).toFixed(1)}m)`;
+      logList.innerHTML = list.map((x) => `<div class="log-item"><span>ម៉ោង ${x.time} • ជុំ ${x.set}</span><strong>${x.seconds} វិ</strong></div>`).join("");
+    }
+
+    function getLast7DaysSummary() {
+      const sets = Math.max(1, Number(state.config.sets) || 1);
+      const rows = [];
+      for (let i = 6; i >= 0; i--) {
+        const date = localISO(-i);
+        const sessions = state.history[date] || [];
+        const totalSeconds = sessions.reduce((a, b) => a + (Number(b.seconds) || 0), 0);
+        const targetPerDay = computeTargetWorkSec(date).sec * sets;
+        const pct = targetPerDay > 0 ? Math.min(100, Math.round((totalSeconds / targetPerDay) * 100)) : 0;
+        rows.push({ date, rounds: sessions.length, totalSeconds, targetPerDay, pct });
+      }
+      return rows;
+    }
+
+    function renderWeeklySummary() {
+      const rows = getLast7DaysSummary();
+      const total7 = rows.reduce((a, b) => a + b.totalSeconds, 0);
+      weeklySum.textContent = `សរុប: ${total7} វិ (${(total7 / 60).toFixed(1)}m)`;
+      kpiWeek.textContent = `${total7} វិ`;
+      kpiStreak.textContent = `${computeStreak()} ថ្ងៃ`;
+      weeklyTableBody.innerHTML = rows.map((r) => `
+        <tr>
+          <td>${r.date.slice(5)}</td>
+          <td>${r.rounds}</td>
+          <td><strong>${r.totalSeconds}វិ</strong></td>
+          <td class="muted">${r.targetPerDay}វិ</td>
+          <td><div class="bar-bg"><div class="bar-fill" style="width:${r.pct}%"></div></div></td>
+        </tr>
+      `).join("");
+    }
+
+    function buildTelegramReport() {
+      const today = localISO(0);
+      const sessions = state.history[today] || [];
+      const todaySec = sessions.reduce((a, b) => a + (Number(b.seconds) || 0), 0);
+      const { sec: targetWork, dayNum, bonus } = computeTargetWorkSec(today);
+      const rows = getLast7DaysSummary();
+      const total7 = rows.reduce((a, b) => a + b.totalSeconds, 0);
+      return [
+        `🏋️ Plank Pro (ថ្ងៃទី ${dayNum}, +${bonus} វិ • Streak ${computeStreak()}d)`,
+        `📅 ${today}: ${sessions.length} ជុំ • ${todaySec} វិ (គោលដៅ ${targetWork} វិ/ជុំ)`,
+        `📊 ៧ ថ្ងៃចុងក្រោយ: ${total7} វិ`,
+        ...rows.map((r) => `• ${r.date}: ${r.rounds} ជុំ — ${r.totalSeconds} វិ (${r.pct}%)`)
+      ].join("\n");
+    }
+
+    function recordSession(seconds, setNum) {
+      const d = localISO(0);
+      if (!state.history[d]) state.history[d] = [];
+      state.history[d].unshift({ time: new Date().toTimeString().slice(0, 5), set: setNum, seconds });
+      saveState(); renderLogs(); renderWeeklySummary();
+    }
+
+    function stopTimer() {
+      clearInterval(timer); timer = null; running = false;
+      toggleBtn.textContent = "ចាប់ផ្តើម"; toggleBtn.className = "start";
+      releaseWakeLock();
+    }
+
+    function advancePhase(skipped = false) {
+      const sets = Math.max(1, Number(state.config.sets) || 1);
+      const restSec = Math.max(0, Number(state.config.restSec) || 0);
+      const { sec: targetWork } = computeTargetWorkSec(localISO(0));
+
+      if (phase === "work") {
+        if (!skipped) recordSession(totalSec, currentSet);
+        if (currentSet < sets && restSec > 0) {
+          beep(520, 0.35); speak("Rest"); vibrate([140]);
+          phase = "rest"; totalSec = restSec; remaining = restSec;
+        } else if (currentSet < sets) {
+          currentSet += 1; beep(784, 0.25); speak(`Set ${currentSet}`); vibrate([120]);
+          phase = "work"; totalSec = targetWork; remaining = targetWork;
+        } else {
+          beep(1046, 0.5); speak("Workout complete"); vibrate([200, 100, 200]);
+          stopTimer(); remaining = 0;
+        }
+      } else {
+        beep(880, 0.35); currentSet += 1; speak(`Start plank set ${currentSet}`); vibrate([140]);
+        phase = "work"; totalSec = targetWork; remaining = targetWork;
+      }
+      renderClock();
+    }
+
+    function tick() {
+      if (remaining > 1) {
+        remaining -= 1;
+        if (remaining <= 3) { beep(660, 0.14, "triangle"); speak(String(remaining)); }
+        renderClock(); return;
+      }
+      advancePhase(false);
+    }
+
+    toggleBtn.onclick = async () => {
+      unlockAudio();
+      if (running) return stopTimer();
+      running = true; toggleBtn.textContent = "ផ្អាក"; toggleBtn.className = "pause";
+      await requestWakeLock();
+      beep(784, 0.18); speak(phase === "work" ? "Start plank" : "Rest"); vibrate([80]);
+      timer = setInterval(tick, 1000);
+    };
+
+    document.getElementById("skipBtn").onclick = () => { unlockAudio(); advancePhase(true); };
+    document.getElementById("testSoundBtn").onclick = () => { unlockAudio(); beep(880, 0.2); vibrate([90]); setTimeout(() => speak("Plank pro ready"), 220); };
+    document.getElementById("resetBtn").onclick = () => syncTimer(true);
+    document.getElementById("clearTodayBtn").onclick = () => { delete state.history[localISO(0)]; saveState(); renderLogs(); renderWeeklySummary(); };
+
+    function onConfigChange() {
+      state.config = {
+        overloadEnabled: overloadEnabled.checked, soundEnabled: soundEnabled.checked,
+        voiceEnabled: voiceEnabled.checked, wakeLockEnabled: wakeLockEnabled.checked, vibEnabled: vibEnabled.checked,
+        startDate: startDateInput.value || localISO(0),
+        baseSec: Math.max(10, Number(baseSecInput.value) || 60),
+        restSec: Math.max(0, Number(restSecInput.value) || 0),
+        sets: Math.max(1, Number(setsInput.value) || 1)
+      };
+      saveState(); syncChips();
+      if (!state.config.wakeLockEnabled) releaseWakeLock(); else if (running) requestWakeLock();
+      syncTimer(true);
+    }
+
+    [overloadEnabled, soundEnabled, voiceEnabled, wakeLockEnabled, vibEnabled, startDateInput, baseSecInput, restSecInput, setsInput]
+      .forEach((el) => el.addEventListener("change", onConfigChange));
+
+    function onTelegramChange() { state.telegram = { token: tgTokenInput.value.trim(), chatId: tgChatIdInput.value.trim() }; saveState(); }
+    [tgTokenInput, tgChatIdInput].forEach((el) => el.addEventListener("change", onTelegramChange));
+
+    document.getElementById("copyReportBtn").onclick = async () => {
+      try { await navigator.clipboard.writeText(buildTelegramReport()); tgStatus.textContent = "បានចម្លងរួចរាល់។"; tgStatus.className = "status-msg ok"; }
+      catch (_) { tgStatus.textContent = "ចម្លងមិនបាន។"; tgStatus.className = "status-msg err"; }
+    };
+
+    document.getElementById("sendTgBtn").onclick = async () => {
+      onTelegramChange();
+      const { token, chatId } = state.telegram;
+      if (!token || !chatId) { tgStatus.textContent = "បញ្ចូល Token និង Chat ID ជាមុន។"; tgStatus.className = "status-msg err"; return; }
+      tgStatus.textContent = "កំពុងផ្ញើ..."; tgStatus.className = "status-msg muted";
+      try {
+        const res = await fetch(`https://api.telegram.org/bot${encodeURIComponent(token)}/sendMessage`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ chat_id: chatId, text: buildTelegramReport() })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.description || "Error");
+        tgStatus.textContent = "ផ្ញើទៅ Telegram ជោគជ័យ!"; tgStatus.className = "status-msg ok";
+      } catch (e) { tgStatus.textContent = `បរាជ័យ: ${e.message}`; tgStatus.className = "status-msg err"; }
+    };
+
+    document.getElementById("exportJsonBtn").onclick = () => {
+      const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), config: state.config, history: state.history }, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob); const a = document.createElement("a");
+      a.href = url; a.download = `plank-overload-${localISO(0)}.json`; a.click(); URL.revokeObjectURL(url);
+    };
+
+    const importFile = document.getElementById("importFile");
+    document.getElementById("importJsonBtn").onclick = () => importFile.click();
+    importFile.onchange = async (e) => {
+      const file = e.target.files?.[0]; if (!file) return;
+      try {
+        const p = JSON.parse(await file.text());
+        if (!p.config || !p.history) throw new Error();
+        state.config = { ...state.config, ...p.config }; state.history = p.history;
+        saveState(); syncInputsFromState(); syncTimer(true); renderLogs();
+      } catch (_) { alert("JSON មិនត្រឹមត្រូវ។"); } finally { importFile.value = ""; }
+    };
+
+    syncInputsFromState(); syncTimer(true); renderLogs();
+  </script>
+</body>
+</html>
